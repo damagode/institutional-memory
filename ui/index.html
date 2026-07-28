@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirma · Personal Trainer Agent</title>
+<meta name="description" content="Tirma is a personal trainer agent with a memory store that persists across sessions. Built by The Agile Monkeys.">
+<link rel="icon" href="static/brand/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/css/tokens.css">
+<link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+
+<a class="skip-link" href="#composerInput">Skip to the message box</a>
+
+<!-- ── Brand moment. Plays once on load, skippable, never blocks. ── -->
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introName" hidden>
+  <div class="intro__inner">
+    <p class="eyebrow intro__eyebrow">Personal Trainer Agent</p>
+    <img class="intro__wordmark" id="introName" src="static/brand/tirma-wordmark.svg" alt="Tirma" width="500" height="120">
+    <p class="intro__claim">The personal trainer that remembers.</p>
+    <div class="intro__stage">
+      <canvas id="introCanvas" aria-hidden="true"></canvas>
+    </div>
+    <p class="intro__sig">An initiative by The Agile Monkeys</p>
+    <button class="btn btn--textual intro__skip" type="button" id="introSkip">Skip intro</button>
+  </div>
+</div>
+
+<header class="appbar">
+  <div class="appbar__brand">
+    <img class="appbar__wordmark" src="static/brand/tirma-wordmark.svg" alt="Tirma" width="150" height="36">
+    <span class="appbar__divider" aria-hidden="true"></span>
+    <span class="appbar__kind">Personal Trainer Agent</span>
+  </div>
+
+  <div class="picker">
+    <label class="picker__label" for="athletePicker">Athlete</label>
+    <div class="picker__control">
+      <select class="picker__select" id="athletePicker"></select>
+      <span class="picker__chevron" aria-hidden="true"></span>
+    </div>
+    <button class="btn btn--icon" type="button" id="newAthlete"
+      aria-label="Add an athlete with their own memory store"
+      title="Add an athlete with their own memory store"></button>
+  </div>
+
+  <dl class="appbar__meta" id="appbarMeta">
+    <div><dt>Agent</dt><dd id="metaAgent">—</dd></div>
+    <div><dt>Memory store</dt><dd id="metaStore">—</dd></div>
+  </dl>
+
+  <div class="appbar__actions">
+    <span class="live" id="liveState" data-state="connecting">
+      <span class="live__dot" aria-hidden="true"></span>
+      <span class="live__label">Connecting</span>
+    </span>
+    <button class="btn btn--icon" type="button" id="replayIntro" title="Replay the brand intro" aria-label="Replay the brand intro"></button>
+    <button class="btn btn--icon" type="button" id="themeToggle" aria-label="Switch to light mode"></button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ── Left · session history ─────────────────────────────────── -->
+  <nav class="pane pane--rail" aria-label="Session history">
+    <div class="pane__head">
+      <h2 class="eyebrow">Sessions</h2>
+      <button class="btn btn--icon" type="button" id="newSession" aria-label="Start a new session" title="Start a new session"></button>
+    </div>
+    <ol class="sessions" id="sessionList"></ol>
+    <p class="rail__empty" id="railEmpty" hidden>No sessions yet.</p>
+    <p class="rail__note" id="railNote"></p>
+  </nav>
+
+  <!-- ── Centre · the conversation ──────────────────────────────── -->
+  <section class="pane pane--chat" aria-label="Conversation">
+    <div class="pane__head pane__head--split">
+      <div class="pane__headText">
+        <h1 class="pane__title" id="sessionTitle">Session</h1>
+        <p class="pane__sub" id="sessionSub"></p>
+      </div>
+      <p class="pane__stat" id="sessionStat"></p>
+    </div>
+
+    <div class="thread" id="thread" role="log" aria-live="polite" aria-label="Messages"></div>
+
+    <div class="composer">
+      <ul class="suggests" id="suggests" aria-label="Suggested messages"></ul>
+      <form class="composer__form" id="composerForm">
+        <label class="sr-only" for="composerInput">Message Tirma</label>
+        <textarea class="composer__input" id="composerInput" rows="1"
+          placeholder="Tell Tirma how the session went…"
+          autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>
+        <button class="btn btn--primary composer__send" type="submit" id="sendBtn">
+          <span>Send message</span>
+        </button>
+      </form>
+      <p class="composer__hint">Enter sends · Shift + Enter for a new line</p>
+    </div>
+  </section>
+
+  <!-- ── Right · the athlete and the live memory store ──────────── -->
+  <aside class="pane pane--context" aria-label="Athlete and memory">
+    <div class="pane__head">
+      <h2 class="eyebrow">Context</h2>
+      <span class="pane__stamp" id="contextStamp"></span>
+    </div>
+
+    <div class="context__scroll" id="contextScroll">
+
+      <section class="athlete" aria-labelledby="athleteHeading">
+        <h3 class="sr-only" id="athleteHeading">Athlete</h3>
+        <div class="athlete__stage" id="athleteStage">
+          <canvas id="athleteCanvas" role="img" aria-label="Pixel-art athlete pressing a barbell overhead"></canvas>
+          <p class="athlete__bubble" id="athleteBubble" aria-hidden="true"></p>
+        </div>
+        <div class="athlete__id">
+          <p class="athlete__name" id="athleteName">—</p>
+          <p class="athlete__tier"><span id="athleteTier">—</span></p>
+        </div>
+        <p class="athlete__blurb" id="athleteBlurb"></p>
+        <div class="meter" id="meterWrap">
+          <div class="meter__track"><div class="meter__fill" id="meterFill"></div></div>
+          <p class="meter__legend" id="meterLegend"></p>
+        </div>
+        <ul class="traits" id="traits" aria-label="What the memory store is putting on the athlete"></ul>
+      </section>
+
+      <section class="memory" aria-labelledby="memoryHeading">
+        <div class="memory__head">
+          <h3 class="eyebrow" id="memoryHeading">Memory store</h3>
+          <span class="memory__count" id="memoryCount"></span>
+        </div>
+        <ul class="memory__list" id="memoryList"></ul>
+      </section>
+
+    </div>
+  </aside>
+
+</main>
+
+<!-- ── TAM-50 signature · product mark plus the relationship, live text ── -->
+<footer class="signature">
+  <img class="signature__mark" src="static/brand/tirma-mark.svg" alt="Tirma" width="20" height="20">
+  <a class="signature__text" href="https://theagilemonkeys.com" target="_blank" rel="noopener">An initiative by The Agile Monkeys</a>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="static/js/app.js"></script>
+</body>
+</html>

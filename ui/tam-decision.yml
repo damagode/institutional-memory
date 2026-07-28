@@ -1,0 +1,123 @@
+schema_version: 1
+system_version: 0.2.6
+generated_at: 2026-07-28T00:00:00Z
+generator_mode: create
+tier: 50
+type: proto
+source_repo: theam/brand-system
+entrypoint: ui/index.html
+mode_applied: auto            # dark by default, light honoured and toggleable
+surface_scope: desktop_first  # 1440 reference; panes stack below 900
+display_variant_used: sans_default
+signature_variant: product_logo_plus_tam_text
+stack: vanilla
+
+product:
+  name: Tirma
+  team: Tirma
+  what: Personal trainer agent whose memory of the athlete persists across sessions.
+  tam_relationship: >
+    Built and run by The Agile Monkeys. The athlete deals with Tirma; the
+    client buying it deals with TAM. That is the TAM-50 case.
+
+components_used:
+  - app_header                # wordmark, athlete picker, agent/store metadata, live state
+  - rail_list                 # session history
+  - thread                    # chat log with inline tool/memory traces
+  - composer                  # square writing surface + primary button
+  - context_panel             # sticky athlete + live memory store
+  - pixel_stage               # canvas sprite, product-owned imagery
+  - meter                     # thin progress segment
+  - pill_tag                  # trait chips, memory kind labels
+  - toast
+  - brand_intro               # dismissible first-load brand moment
+
+inherited_from_tam_100:
+  typography: >
+    IBM Plex only, by proto role. Mono for chrome, labels, buttons, badges,
+    metadata and technical strings. Sans for human text — chat messages,
+    memory summaries, input content. Display default is Sans Medium.
+    Neue Galano and Montserrat are absent, as proto requires.
+  scale: h1 40/45 · h2 30/40 · body_1 20/30 · body_2 14/20
+  spacing: 4 8 12 16 24 32 48 64 96 128
+  radii: r0 for writing surfaces and separators · r4 for contained surfaces · pill for pill_tag only
+  buttons: 40px, single line, squared, never a pill
+  icons: IBM Carbon Icons 11.84.0, outline, 32-grid paths used verbatim
+  shadows: none
+  breakpoints: 640 / 1024 / 1440
+  focus: reinforcement of the component's own stroke, never an added outer ring
+
+product_freedom_used:
+  palette:
+    role_primary: Tirma violet — #8C7BFF on dark, #5334F0 on light
+    role_surface: basalt ramp on dark, TAM white/gray_light on light
+    role_accent: the same violet, repeated wherever it means "this is Tirma's"
+    role_focus: derived from the product palette, per TAM-50 color.roles
+    role_line_soft: attenuated, never hard black
+    rationale: >
+      The accent hue is deliberately off every hue in the TAM secondary
+      palette, so product accent and semantic status can never be confused.
+  imagery: >
+    The pixel athlete is product-owned imagery, drawn procedurally to a
+    canvas. No photography, so the TAM-100 threshold treatment does not
+    apply (and is not inherited at this tier).
+  wordmark: >
+    Tirma is a pixel lockup — a dumbbell glyph plus a 5x7 pixel-grid
+    wordmark, distributed as SVG. It is product identity, not sub-brand
+    naming; the TAM bullet and Neue Galano are deliberately absent.
+
+semantic_accent_used:
+  - critical_for_active_injury_constraints
+  - warning_for_equipment_and_schedule_constraints
+  - info_for_goals_and_programme
+  - success_for_logged_progress_and_cleared_constraints
+  - muted_for_profile_and_preferences
+  - success_for_live_stream_state
+  - critical_for_lost_stream_state
+
+open_decisions:
+  - >
+    A --fs-micro step (12/16) below body_2 was added for timestamps, memory
+    kind labels and trait chips. The TAM scale stops at body_2 (14/20),
+    which is too large for a three-pane operational surface at this
+    density. Used only for chrome, never for content.
+  - >
+    The TAM kerning table is expressed in unitless figures. Read here as
+    hundredths of an em (h1 -3 → -0.03em). Buttons stay at 0 per the
+    button component spec, which overrides the table.
+  - >
+    Memory entry kinds carry semantic colour on a 2px left edge. Read as
+    status and risk — an active injury is a different order of thing from a
+    stated preference — rather than as editorial category colouring, which
+    the system forbids. Confined to a hairline and a 12px label; no surface
+    is ever tinted by kind.
+  - >
+    Levels and tiers ("Twig" through "Absolute Unit") are gamification.
+    foundations/UX.md permits it where the domain justifies it and names
+    fitness explicitly. The progression is the product, and it is driven by
+    sessions the coach logged in memory, not by messages sent.
+  - >
+    generators/proto.md v0.2 says TAM-50 proto takes the
+    `with_wordmark_image` signature, while tiers/TAM-50.design.md v0.4
+    fixes `product_logo_plus_tam_text` for the whole tier and makes it a
+    membership condition. The tier doc is followed, since proto.md states
+    it is not the SSOT. Worth reconciling in the system.
+
+warnings:
+  - >
+    Neue Galano is a licensed font and is not vendored here. It is not
+    needed: proto does not use it. Only the four IBM Plex woff2 files are
+    bundled, under the OFL included beside them.
+  - >
+    Reviewed at 1440x900 and 1280x720, light and dark, with
+    prefers-reduced-motion both on and off. Not yet reviewed on a real
+    mobile device — surface_scope is desktop_first and the sub-900
+    breakpoint is untested on hardware.
+  - >
+    Contrast was reasoned from the token values rather than measured with a
+    checker. The greys are TAM's own AA-validated values, but the violet on
+    basalt pairing should be measured before this is called done.
+  - >
+    A live coaching turn takes 30-90 seconds. The working row counts up and
+    the tool traces stream so the wait reads as work rather than as a hang.
+    No artificial progress bar is shown, since the real duration is unknown.

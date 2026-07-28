@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Tirma · sprite lab</title>
+<link rel="stylesheet" href="static/css/tokens.css">
+<style>
+  body { margin: 0; background: var(--surface); color: var(--text);
+         font-family: var(--f-mono); font-size: 12px; }
+  h1 { font-family: var(--f-sans); font-weight: 500; font-size: 20px; padding: 24px 24px 0; margin: 0; }
+  p.note { padding: 4px 24px 0; color: var(--text-2); margin: 0; }
+  .grid { display: flex; flex-wrap: wrap; gap: 16px; padding: 24px; }
+  figure { margin: 0; background: var(--surface-3); border: 1px solid var(--line-soft);
+           border-radius: var(--r4); padding: 8px; }
+  figcaption { color: var(--text-2); padding-top: 6px; letter-spacing: .04em; }
+  canvas { display: block; image-rendering: pixelated; background: var(--surface-2); }
+</style>
+</head>
+<body>
+<h1>Sprite lab</h1>
+<p class="note">Not part of the product. A bench for checking every tier and pose at a
+readable size — open <code>/sprite-lab.html</code> while the server is running.</p>
+<div class="grid" id="grid"></div>
+
+<script type="module">
+import { AvatarStage, TIERS } from "./static/js/avatar.js";
+
+const grid = document.getElementById("grid");
+const surface = { floor: "#1F232C", floorEdge: "#2A2F3A", shadow: "#3A404D" };
+
+// ?group=tiers | phases | traits | loaded — one group at a time, so a
+// screenshot of the top of the page shows the whole group.
+const GROUP = new URLSearchParams(location.search).get("group") || "all";
+const wanted = (name) => GROUP === "all" || GROUP === name;
+
+function cell(label, spec, phase, scale = 5) {
+  const fig = document.createElement("figure");
+  const canvas = document.createElement("canvas");
+  fig.append(canvas);
+  const cap = document.createElement("figcaption");
+  cap.textContent = label;
+  fig.append(cap);
+  grid.append(fig);
+  const stage = new AvatarStage(canvas, { scale, autoScale: false });
+  stage.setSurface(surface);
+  stage.setSpec(spec);
+  if (phase === "live") stage.start();
+  else stage.draw(phase);
+  return stage;
+}
+
+const TRAITS = ["wrist_wrap", "wrist_brace", "knee_sleeve", "elbow_sleeve", "belt",
+  "shoulder_tape", "headband", "cap", "shades", "chalk", "water_bottle", "coffee",
+  "towel", "notebook", "banana", "cat"];
+
+// Every tier, at lockout, with the plate count the app would send.
+if (wanted("tiers")) {
+  TIERS.forEach((t, i) => {
+    cell(`tier ${i} · ${t.label}`, {
+      tier: i, progress: 0, traits: [], plates: Math.min(3, 1 + (i >> 1)),
+    }, 0.47, 4);
+  });
+}
+
+// The rep cycle, frame by frame.
+if (wanted("phases")) {
+  [0, 0.08, 0.16, 0.26, 0.36, 0.47, 0.62, 0.74, 0.86, 0.97].forEach((p) => {
+    cell(`phase ${p.toFixed(2)}`, { tier: 3, progress: 0.4, plates: 2 }, p, 3);
+  });
+}
+
+// Every accessory on its own, so nothing is hiding a bug.
+if (wanted("traits")) {
+  TRAITS.forEach((id) => {
+    cell(id, { tier: 3, progress: 0.4, plates: 2, traits: [id] }, 0.30, 3);
+  });
+}
+
+// The loaded cases: everything at once, at both ends of the range.
+if (wanted("loaded")) {
+  cell("tier 5 · everything · live", {
+    tier: 5, progress: 1, plates: 3, mood: "grin", traits: TRAITS,
+  }, "live", 6);
+  cell("tier 0 · everything", {
+    tier: 0, progress: 0, plates: 1, traits: TRAITS,
+  }, 0.47, 6);
+  cell("tier 2 · injured · racked", {
+    tier: 2, progress: 0.4, plates: 2,
+    traits: ["wrist_wrap", "knee_sleeve", "belt", "headband", "coffee", "cat"],
+  }, 0.0, 6);
+}
+</script>
+</body>
+</html>
