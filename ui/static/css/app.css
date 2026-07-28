@@ -1,0 +1,690 @@
+/* ─────────────────────────────────────────────────────────────────
+   Tirma · app layer
+   TAM-50 · proto. Mono is the voice of the system, Sans is the human
+   voice. r4 for contained surfaces, r0 for writing surfaces and lines.
+   Soft structural separators. No shadows anywhere.
+   ───────────────────────────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr) auto;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--f-sans);
+  font-size: var(--fs-b2);
+  line-height: var(--lh-b2);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Shared type roles ───────────────────────────────────────────── */
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+  letter-spacing: var(--tr-caps);
+  text-transform: uppercase;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute; top: var(--s2); left: var(--s2);
+  z-index: 60;
+  transform: translateY(-200%);
+  padding: var(--s2) var(--s4);
+  background: var(--accent); color: var(--on-accent);
+  font-family: var(--f-mono); font-size: var(--fs-b2);
+  text-decoration: none; border-radius: var(--r4);
+}
+.skip-link:focus { transform: none; }
+
+/* ── Focus · reinforcement of the component's own stroke ─────────── */
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.btn--primary:focus-visible { outline-offset: 0; }
+
+/* ── Buttons · single line, 40px, r4. Never a pill. ──────────────── */
+
+.btn {
+  height: 40px;
+  min-width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: 0 var(--s5);
+  border: 1px solid transparent;
+  border-radius: var(--r4);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--f-mono);
+  font-size: var(--fs-btn);
+  letter-spacing: var(--tr-btn);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms linear, border-color 120ms linear;
+}
+.btn:active { transform: scale(0.98); }
+
+.btn--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn--primary:hover { background: color-mix(in srgb, var(--accent) 84%, var(--surface)); }
+.btn--primary:disabled { background: var(--surface-3); border-color: var(--surface-3); color: var(--text-2); cursor: not-allowed; transform: none; }
+
+.btn--outline { border-color: var(--line-soft); }
+.btn--outline:hover { background: var(--surface-3); }
+.btn--outline:focus-visible { outline: none; border: 2px solid var(--focus); }
+
+.btn--icon { padding: 0; width: 40px; border-color: transparent; color: var(--text-2); }
+.btn--icon:hover { background: var(--surface-3); color: var(--text); }
+
+.btn--textual {
+  height: auto; min-width: 0; padding: 0;
+  color: var(--text-2); border: none;
+}
+.btn--textual:hover { color: var(--text); text-decoration: underline; }
+.btn--textual:focus-visible {
+  outline: none;
+  text-decoration: underline 2px solid var(--focus);
+  text-underline-offset: 4px;
+}
+
+/* ── App bar ─────────────────────────────────────────────────────── */
+
+.appbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  padding: 0 var(--s5);
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--surface-2);
+}
+
+.appbar__brand { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.appbar__wordmark { display: block; height: 22px; width: auto; }
+:root[data-theme="dark"] .appbar__wordmark,
+:root[data-theme="dark"] .intro__wordmark { filter: invert(1) brightness(1.9); }
+.appbar__divider { width: 1px; height: 20px; background: var(--line-soft); }
+.appbar__kind {
+  font-family: var(--f-mono); font-size: var(--fs-b2);
+  letter-spacing: var(--tr-mono-sm); color: var(--text-2);
+}
+
+/* Athlete picker. Per-client memory is the architecture, so switching
+   athlete switches the memory store and the figure drawn from it. The
+   native select skin never ships — it is rebuilt in the proto grammar. */
+.picker { display: flex; align-items: center; gap: var(--s2); margin-left: var(--s5); }
+.picker__label {
+  font-family: var(--f-mono); font-size: var(--fs-micro);
+  letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-2);
+}
+.picker__control { position: relative; display: inline-flex; align-items: center; }
+.picker__select {
+  appearance: none;
+  height: 32px;
+  padding: 0 var(--s6) 0 var(--s3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r4);
+  background: var(--surface-3);
+  color: var(--text);
+  font-family: var(--f-mono); font-size: var(--fs-b2);
+  cursor: pointer;
+  max-width: 22ch;
+  text-overflow: ellipsis;
+}
+.picker__select:hover { border-color: var(--line-strong); }
+.picker__select:focus-visible { outline: none; border: 2px solid var(--focus); }
+.picker__chevron {
+  position: absolute; right: var(--s3); top: 50%;
+  width: 7px; height: 7px; margin-top: -5px;
+  border-right: 1.5px solid var(--text-2);
+  border-bottom: 1.5px solid var(--text-2);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.appbar__meta { display: flex; gap: var(--s5); margin: 0; margin-left: auto; }
+.appbar__meta > div { display: flex; flex-direction: column; gap: 2px; }
+.appbar__meta dt {
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: 1;
+  letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-2);
+}
+.appbar__meta dd {
+  margin: 0;
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: 1.2;
+  color: var(--text); max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.appbar__actions { display: flex; align-items: center; gap: var(--s2); }
+
+/* Live indicator. Green when the stream is open, muted when it isn't —
+   status, not decoration. */
+.live { display: inline-flex; align-items: center; gap: var(--s2); padding-right: var(--s2); }
+.live__dot { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--sem-muted); }
+.live__label {
+  font-family: var(--f-mono); font-size: var(--fs-micro);
+  letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-2);
+}
+.live[data-state="live"] .live__dot { background: var(--sem-success); }
+.live[data-state="live"] .live__label { color: var(--text); }
+.live[data-state="offline"] .live__dot { background: var(--sem-critical); }
+
+/* ── Three-pane shell. Shared metrics across the panes. ──────────── */
+
+.shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr) 420px;
+  min-height: 0;
+}
+
+.pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pane--rail { border-right: 1px solid var(--line-soft); background: var(--surface-2); }
+.pane--context { border-left: 1px solid var(--line-soft); background: var(--surface-2); }
+
+.pane__head {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 0 var(--s4);
+  border-bottom: 1px solid var(--line-soft);
+}
+.pane__head--split { height: auto; padding: var(--s3) var(--s5); align-items: flex-start; }
+.pane__headText { min-width: 0; }
+.pane__title {
+  margin: 0;
+  font-family: var(--f-sans); font-weight: 500;
+  font-size: var(--fs-b1); line-height: var(--lh-b1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pane__sub, .pane__stat {
+  margin: 2px 0 0;
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text-2);
+}
+.pane__stat { text-align: right; white-space: nowrap; padding-top: var(--s1); }
+.pane__stamp {
+  font-family: var(--f-mono); font-size: var(--fs-micro);
+  color: var(--text-2);
+}
+
+/* ── Session list ────────────────────────────────────────────────── */
+
+.sessions { list-style: none; margin: 0; padding: var(--s2); overflow-y: auto; flex: 1 1 auto; }
+
+.session {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--r4);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.session:hover { background: var(--surface-3); }
+.session[aria-current="true"] { background: var(--surface-3); border-color: var(--accent); }
+.session:focus-visible { outline: none; border: 2px solid var(--focus); padding: calc(var(--s3) - 1px); }
+
+.session__title {
+  margin: 0;
+  font-family: var(--f-sans); font-size: var(--fs-b2); line-height: var(--lh-b2);
+  color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.session__meta {
+  margin: var(--s1) 0 0;
+  display: flex; align-items: center; gap: var(--s2);
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text-2);
+}
+.session__writes { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); }
+.session[aria-current="true"] .session__title { font-weight: 500; }
+
+.rail__empty {
+  margin: 0; padding: var(--s3) var(--s4);
+  font-family: var(--f-mono); font-size: var(--fs-micro); color: var(--text-2);
+}
+
+.rail__note {
+  flex: none;
+  margin: 0;
+  padding: var(--s3) var(--s4) var(--s4);
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text-2);
+}
+
+/* ── Thread ──────────────────────────────────────────────────────── */
+
+.thread {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--s6) var(--s7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.msg { display: flex; flex-direction: column; gap: var(--s2); max-width: 68ch; }
+.msg--user { align-self: flex-end; align-items: flex-end; }
+
+.msg__who {
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: 1;
+  letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-2);
+}
+.msg__body {
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r4);
+  background: var(--surface-2);
+  font-family: var(--f-sans); font-size: var(--fs-b2); line-height: 22px;
+  white-space: pre-wrap;
+}
+.msg--user .msg__body { background: var(--surface-3); border-color: var(--line-soft); }
+.msg--agent .msg__body { background: var(--surface-2); }
+:root[data-theme="light"] .msg--agent .msg__body { background: var(--paper); }
+.msg__body strong { font-weight: 500; }
+.msg__body em { font-style: italic; }
+
+/* Memory writes, surfaced inline. This is the demo: you watch the agent
+   decide what to keep while the right panel changes. */
+.trace {
+  align-self: flex-start;
+  display: flex; align-items: center; gap: var(--s2);
+  max-width: 68ch;
+  padding: var(--s2) var(--s3);
+  border-left: 2px solid var(--accent);
+  background: var(--accent-quiet);
+  border-radius: var(--r0);
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text);
+}
+.trace--read { border-left-color: var(--line-strong); background: transparent; color: var(--text-2); }
+.trace__path { color: var(--text-2); }
+
+.typing { display: inline-flex; gap: 3px; align-items: center; height: 20px; }
+.typing i { width: 4px; height: 4px; background: var(--text-2); animation: blip 1s infinite steps(1); }
+.typing i:nth-child(2) { animation-delay: .16s; }
+.typing i:nth-child(3) { animation-delay: .32s; }
+@keyframes blip { 0%, 40% { opacity: 1; } 41%, 100% { opacity: .25; } }
+
+.working__clock {
+  margin-left: var(--s2);
+  font-family: var(--f-mono); font-size: var(--fs-micro);
+  color: var(--text-2);
+}
+
+.msg[data-error="true"] .msg__body { border-left: 2px solid var(--sem-critical); }
+
+.msg__body code {
+  font-family: var(--f-mono); font-size: 13px;
+  padding: 1px 4px;
+  background: var(--surface-4);
+  border-radius: var(--r4);
+}
+
+.thread__empty {
+  margin: auto; max-width: 46ch; text-align: center; color: var(--text-2);
+}
+.thread__empty code {
+  font-family: var(--f-mono); font-size: 13px;
+  padding: 1px 4px; background: var(--surface-3); border-radius: var(--r4);
+}
+.thread__empty h2 {
+  margin: 0 0 var(--s3);
+  font-family: var(--f-sans); font-weight: 500;
+  font-size: var(--fs-b1); line-height: var(--lh-b1); color: var(--text);
+}
+.thread__empty p { margin: 0; font-size: var(--fs-b2); line-height: 22px; }
+
+/* ── Composer. Writing surface stays square (r0). ────────────────── */
+
+.composer {
+  flex: none;
+  padding: var(--s4) var(--s7) var(--s5);
+  border-top: 1px solid var(--line-soft);
+}
+.suggests { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s3); padding: 0; }
+.suggests .btn { height: 32px; padding: 0 var(--s3); font-size: var(--fs-micro); }
+
+.composer__form { display: flex; align-items: flex-end; gap: var(--s3); }
+.composer__input {
+  flex: 1 1 auto;
+  min-height: 40px; max-height: 200px;
+  padding: 10px var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r0);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--f-sans); font-size: var(--fs-b2); line-height: var(--lh-b2);
+  resize: none;
+}
+.composer__input::placeholder { color: var(--text-2); }
+.composer__input:focus-visible { outline: none; border: 2px solid var(--focus); padding: 9px 11px; }
+.composer__hint {
+  margin: var(--s2) 0 0;
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text-2);
+}
+
+/* ── Right pane · the athlete ────────────────────────────────────── */
+
+.context__scroll { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+
+/* The athlete stays put while the memory list scrolls under it. When a
+   memory changes, both halves of the change have to be visible at once. */
+.athlete {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0 0 var(--s5);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.athlete__stage {
+  position: relative;
+  display: flex; justify-content: center;
+  padding: var(--s4) 0 var(--s2);
+  background: var(--surface-3);
+  border-bottom: 1px solid var(--line-soft);
+}
+.athlete__stage canvas { display: block; image-rendering: pixelated; }
+
+.athlete__bubble {
+  position: absolute; top: var(--s4); right: var(--s4);
+  margin: 0;
+  padding: var(--s1) var(--s2);
+  background: var(--text); color: var(--surface);
+  border-radius: var(--r4);
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  opacity: 0;
+  transition: opacity 160ms linear;
+}
+.athlete__bubble[data-show="true"] { opacity: 1; }
+
+.athlete__id {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3);
+  padding: var(--s4) var(--s4) 0;
+}
+.athlete__name {
+  margin: 0;
+  font-family: var(--f-sans); font-weight: 500;
+  font-size: var(--fs-b1); line-height: var(--lh-b1);
+}
+.athlete__tier {
+  margin: 0;
+  font-family: var(--f-mono); font-size: var(--fs-b2);
+  letter-spacing: var(--tr-caps); text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.athlete__blurb {
+  margin: var(--s1) 0 0;
+  padding: 0 var(--s4);
+  font-family: var(--f-sans); font-style: italic;
+  font-size: var(--fs-b2); line-height: var(--lh-b2);
+  color: var(--text-2);
+}
+
+/* Thin progress segment — an allowed use of a bar, not decoration. */
+.meter { padding: var(--s4) var(--s4) 0; }
+.meter__track { height: 4px; background: var(--line-soft); border-radius: var(--r0); overflow: hidden; }
+.meter__fill { height: 100%; width: 0; background: var(--accent); transition: width 500ms ease-out; }
+.meter__legend {
+  margin: var(--s2) 0 0;
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text-2);
+}
+
+/* Trait chips. Each one names the memory that put it on the athlete —
+   click it and that memory highlights. */
+.traits { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; padding: 0 var(--s4); }
+.trait {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 24px;
+  padding: 3px var(--s2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r4);
+  background: var(--surface-3);
+  color: var(--text);
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  cursor: pointer;
+}
+.trait:hover { border-color: var(--accent); }
+.trait:focus-visible { outline: none; border: 2px solid var(--focus); padding: 2px 7px; }
+.trait__dot { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--sem-muted); flex: none; }
+
+/* ── Right pane · memory store ───────────────────────────────────── */
+
+.memory { padding: var(--s5) 0 var(--s6); }
+.memory__head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 0 var(--s4) var(--s3);
+}
+.memory__count { font-family: var(--f-mono); font-size: var(--fs-micro); color: var(--text-2); }
+
+.memory__list { list-style: none; margin: 0; padding: 0 var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+
+.mem {
+  border: 1px solid var(--line-soft);
+  border-left: 2px solid var(--sem-muted);
+  border-radius: var(--r4);
+  background: var(--surface-3);
+  padding: var(--s3);
+  transition: background-color 400ms linear, border-color 400ms linear;
+}
+.mem[data-kind="injury"]      { border-left-color: var(--sem-critical); }
+.mem[data-kind="constraint"]  { border-left-color: var(--sem-warning); }
+.mem[data-kind="goal"]        { border-left-color: var(--sem-info); }
+.mem[data-kind="progress"]    { border-left-color: var(--sem-success); }
+.mem[data-kind="preference"]  { border-left-color: var(--sem-muted); }
+.mem[data-kind="profile"]     { border-left-color: var(--sem-muted); }
+
+.mem__top { display: flex; align-items: center; gap: var(--s2); }
+.mem__path {
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mem__kind {
+  margin-left: auto; flex: none;
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: 1;
+  letter-spacing: var(--tr-caps); text-transform: uppercase;
+  color: var(--text-2);
+}
+.mem__title {
+  margin: var(--s2) 0 0;
+  font-family: var(--f-sans); font-weight: 500;
+  font-size: var(--fs-b2); line-height: var(--lh-b2);
+}
+.mem__body {
+  margin: var(--s1) 0 0;
+  font-family: var(--f-sans); font-size: var(--fs-b2); line-height: 20px;
+  color: var(--text-2);
+}
+.mem[data-clamped="true"] .mem__body {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mem__more {
+  margin-top: var(--s2);
+  padding: 0; border: none; background: none;
+  color: var(--accent);
+  font-family: var(--f-mono); font-size: var(--fs-micro);
+  cursor: pointer;
+}
+.mem__more:hover { text-decoration: underline; }
+.mem__more:focus-visible {
+  outline: none;
+  text-decoration: underline 2px solid var(--focus);
+  text-underline-offset: 4px;
+}
+
+.mem__cleared {
+  margin: var(--s2) 0 0;
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--sem-success);
+}
+
+.mem__foot {
+  margin: var(--s2) 0 0;
+  display: flex; align-items: center; gap: var(--s2);
+  font-family: var(--f-mono); font-size: var(--fs-micro); line-height: var(--lh-micro);
+  color: var(--text-2);
+}
+.mem__prev {
+  margin: var(--s2) 0 0;
+  border-top: 1px solid var(--line-soft);
+  padding-top: var(--s2);
+}
+.mem__prev summary {
+  font-family: var(--f-mono); font-size: var(--fs-micro);
+  color: var(--text-2); cursor: pointer; list-style: none;
+}
+.mem__prev summary::marker { content: ""; }
+.mem__prev summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mem__prev p {
+  margin: var(--s2) 0 0;
+  font-family: var(--f-sans); font-size: var(--fs-micro); line-height: 18px;
+  color: var(--text-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--sem-critical);
+}
+
+.mem[data-fresh="true"] { background: var(--accent-quiet); border-color: var(--accent); }
+.mem[data-highlight="true"] { border-color: var(--accent); }
+.mem__new {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--accent);
+}
+.mem[data-superseded="true"] { opacity: .55; }
+.mem[data-superseded="true"] .mem__path { text-decoration: line-through; }
+
+/* ── Footer signature ────────────────────────────────────────────── */
+
+.signature {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: var(--s4) var(--s5);
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface);
+}
+.signature__mark { display: block; height: 14px; width: auto; color: var(--text); opacity: .9; }
+:root[data-theme="dark"] .signature__mark { filter: invert(1) brightness(1.9); }
+.signature__text {
+  font-family: var(--f-mono); font-size: var(--fs-b2); line-height: var(--lh-b2);
+  color: var(--text-2);
+  text-decoration: none;
+}
+.signature__text:hover { color: var(--text); }
+@media (hover: none) { .signature__text { text-decoration: underline; } }
+.signature__text:focus-visible {
+  outline: none;
+  text-decoration: underline 2px solid var(--focus);
+  text-underline-offset: 4px;
+}
+
+/* ── Toast ───────────────────────────────────────────────────────── */
+
+.toast {
+  position: fixed; bottom: var(--s7); left: 50%;
+  transform: translate(-50%, 200%);
+  z-index: 50;
+  display: flex; align-items: center; gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  background: var(--text); color: var(--surface);
+  border-radius: var(--r4);
+  font-family: var(--f-mono); font-size: var(--fs-b2);
+  visibility: hidden;
+  transition: transform 240ms ease-out, visibility 240ms linear;
+}
+.toast[data-show="true"] { transform: translate(-50%, 0); visibility: visible; }
+
+/* ── Brand intro ─────────────────────────────────────────────────── */
+
+.intro {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center;
+  background: var(--basalt-900);
+  color: var(--ash-100);
+}
+.intro[hidden] { display: none; }
+.intro__inner { display: grid; justify-items: center; gap: var(--s4); padding: var(--s6); text-align: center; }
+.intro__eyebrow { color: var(--ash-300); }
+.intro__wordmark {
+  width: min(500px, 62vw); height: auto;
+  animation: introRise 620ms ease-out both;
+}
+.intro__claim {
+  margin: 0;
+  font-family: var(--f-sans); font-weight: 500;
+  font-size: var(--fs-h2); line-height: var(--lh-h2);
+  animation: introRise 620ms 160ms ease-out both;
+}
+.intro__stage { animation: introRise 620ms 280ms ease-out both; }
+.intro__stage canvas { display: block; image-rendering: pixelated; }
+.intro__sig {
+  margin: 0;
+  font-family: var(--f-mono); font-size: var(--fs-b2);
+  color: var(--ash-300);
+  animation: introRise 620ms 400ms ease-out both;
+}
+.intro__skip { color: var(--ash-300); margin-top: var(--s2); }
+.intro__skip:hover { color: var(--ash-100); }
+
+@keyframes introRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.intro[data-closing="true"] { opacity: 0; transition: opacity 320ms linear; }
+
+/* ── Responsive. Desktop is the reference; the panes stack below. ── */
+
+@media (max-width: 1180px) {
+  .shell { grid-template-columns: 220px minmax(0, 1fr) 360px; }
+  .thread, .composer { padding-left: var(--s5); padding-right: var(--s5); }
+  .appbar__meta { display: none; }
+}
+
+@media (max-width: 900px) {
+  body { grid-template-rows: 64px minmax(0, 1fr) auto; }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .pane--rail { border-right: none; border-bottom: 1px solid var(--line-soft); max-height: 168px; }
+  .pane--context { border-left: none; border-top: 1px solid var(--line-soft); max-height: 52vh; }
+  .appbar { gap: var(--s3); }
+  .appbar__kind, .appbar__divider { display: none; }
+  .intro__claim { font-size: var(--fs-b1); line-height: var(--lh-b1); }
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

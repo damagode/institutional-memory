@@ -1,0 +1,172 @@
+/* ─────────────────────────────────────────────────────────────────
+   Tirma · design tokens
+   Tier: TAM-50 · type: proto
+
+   Two layers, kept visually separate in this file:
+
+   1. INHERITED FROM TAM-100 — non-negotiable. Typography families and
+      scale, spacing scale, radii, breakpoints, no-shadow rule, the
+      restricted semantic palette. Do not add values here.
+   2. TIRMA PRODUCT PALETTE — product freedom under TAM-50, but with
+      role discipline: primary, surface, accent, focus, line_soft.
+      Few colours, each with one job.
+   ───────────────────────────────────────────────────────────────── */
+
+/* ── Fonts · IBM Plex only. proto does NOT use Neue Galano. ──────── */
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/IBMPlexMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/IBMPlexMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/IBMPlexSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/IBMPlexSans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/IBMPlexSans-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* ═══ INHERITED · typography families ═════════════════════════════
+     proto grammar: Mono = the voice of the system (chrome, labels,
+     buttons, badges, metadata, technical strings). Sans = the neutral
+     human voice (what the user reads or writes). Display default is
+     Sans Medium — Serif is not invoked by this project. */
+  --f-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --f-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+
+  /* ═══ INHERITED · typographic scale ══════════════════════════════ */
+  --fs-h1: 40px;   --lh-h1: 45px;
+  --fs-h2: 30px;   --lh-h2: 40px;
+  --fs-b1: 20px;   --lh-b1: 30px;
+  --fs-b2: 14px;   --lh-b2: 20px;
+  --fs-caps: 14px;
+  --fs-btn: 14px;
+  /* Sub-scale step. Not in the TAM scale — declared here because a
+     dense proto needs one register below body_2 for timestamps and
+     micro-chips. Logged as an open decision in tam-decision.yml. */
+  --fs-micro: 12px; --lh-micro: 16px;
+
+  /* Tracking. The TAM kerning table is expressed in unitless figures;
+     read here as hundredths of an em. Buttons stay at 0 per the
+     button component spec (no expanded tracking without CAPS). */
+  --tr-mono-lg: -0.03em;
+  --tr-mono-sm: -0.02em;
+  --tr-caps: 0.05em;
+  --tr-btn: 0;
+
+  /* ═══ INHERITED · spacing scale · 4pt base ═══════════════════════ */
+  --s1: 4px;  --s2: 8px;   --s3: 12px;  --s4: 16px;  --s5: 24px;
+  --s6: 32px; --s7: 48px;  --s8: 64px;  --s9: 96px;  --s10: 128px;
+
+  /* ═══ INHERITED · radii ══════════════════════════════════════════
+     r0 = separators, lines and writing surfaces (the composer stays
+     square — functionality is not softened).
+     r4 = any contained surface that reads as a UI object.
+     pill = pill_tag only. A button never takes a pill shape. */
+  --r0: 0;
+  --r4: 4px;
+  --r-pill: 999px;
+
+  /* ═══ INHERITED · restricted semantic palette ════════════════════
+     Small footprints only: status dots, chips, thin bars. Never a
+     surface, never a decorative band, never a category colour. */
+  --sem-success: #2FBF71;
+  --sem-warning: #FFB238;
+  --sem-critical: #FF6B60;
+  --sem-info: #79A2FF;
+  --sem-muted: #A1ACB8;
+
+  /* ═══ TIRMA PRODUCT PALETTE · primitives ═════════════════════════
+     Tirma is named after the massif on Gran Canaria. The palette is
+     basalt (surfaces) plus one lift-violet accent — deliberately off
+     the semantic hues so product accent and status never read alike. */
+  --basalt-900: #0C0D11;
+  --basalt-800: #12141A;
+  --basalt-700: #181B22;
+  --basalt-600: #1F232C;
+  --basalt-500: #2A2F3A;
+  --basalt-400: #3A404D;
+  --ash-300: #999999;
+  --ash-200: #C9CDD4;
+  --ash-100: #F2F3F5;
+  --paper: #FFFFFF;
+  --paper-2: #F5F5F5;
+  --paper-3: #EBECEE;
+  --graphite: #000000;
+  --graphite-soft: #707070;
+  --line-light: #DFE1E5;
+
+  --lift-violet: #8C7BFF;      /* accent · dark surfaces */
+  --lift-violet-deep: #5334F0; /* accent · light surfaces */
+
+  /* ═══ TIRMA PRODUCT PALETTE · roles ══════════════════════════════
+     Components reference roles, never primitives. Mode swaps the
+     role→primitive mapping; it does not rename hexes. */
+  color-scheme: dark;
+  --surface: var(--basalt-900);
+  --surface-2: var(--basalt-800);
+  --surface-3: var(--basalt-700);
+  --surface-4: var(--basalt-600);
+  --text: var(--ash-100);
+  --text-2: var(--ash-300);
+  --line-soft: var(--basalt-500);
+  --line-strong: var(--basalt-400);
+  --accent: var(--lift-violet);
+  --accent-quiet: color-mix(in srgb, var(--lift-violet) 16%, transparent);
+  --focus: var(--lift-violet);
+  --on-accent: var(--basalt-900);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: var(--paper);
+  --surface-2: var(--paper-2);
+  --surface-3: var(--paper-3);
+  --surface-4: var(--paper-2);
+  --text: var(--graphite);
+  --text-2: var(--graphite-soft);
+  --line-soft: var(--line-light);
+  --line-strong: var(--graphite);
+  --accent: var(--lift-violet-deep);
+  --accent-quiet: color-mix(in srgb, var(--lift-violet-deep) 10%, transparent);
+  --focus: var(--lift-violet-deep);
+  --on-accent: var(--paper);
+
+  /* Semantic palette · light pairs. Explicit pairs, not a heuristic
+     inversion of the dark values. */
+  --sem-success: #1E9E57;
+  --sem-warning: #E18800;
+  --sem-critical: #D83A34;
+  --sem-info: #3F6DD8;
+  --sem-muted: #7C8592;
+}
+
+/* ═══ INHERITED · breakpoints (documentation) ═══════════════════════
+   sm 640 · md 1024 · lg 1440 (reference viewport)
+   Declared in media queries in app.css. Mobile-first is the CSS
+   convention; the render at 1440 is the visual benchmark. */

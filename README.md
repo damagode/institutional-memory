@@ -74,9 +74,42 @@ See [`stretch-goals.md`](./stretch-goals.md).
 - Tie memory to a customer ID via metadata so the agent has per-tenant memory.
 - Use Files API to attach growing document sets across multiple sessions and watch context grow.
 
+## The interface — Tirma
+
+There is a web front end for all of this in [`ui/`](./ui/README.md), served by
+the same FastAPI app. It shows the conversation, the memory store live beside it,
+and the athlete drawn from that memory — a pixel-art lifter that gets stronger as
+sessions are logged and puts on wrist wraps when the memory says the wrist is hurt.
+
+From the repository root:
+
+```bash
+ANTHROPIC_API_KEY="sk-ant-..." uvicorn api.main:app --reload
+```
+
+Then <http://127.0.0.1:8000/>. The REST API and `/docs` are unchanged.
+
+No API key, or want a version that cannot fail on stage:
+
+```bash
+TIRMA_DEMO=1 uvicorn api.main:app --reload
+```
+
+Full detail, including how memory maps onto the athlete, in
+[`ui/README.md`](./ui/README.md).
+
 ## Two-minute demo
 
-Side-by-side terminal windows:
+**On screen (the interface).** Start with the right-hand panel: seven sessions on
+record, two live constraints, and an athlete already wearing wrist wraps and knee
+sleeves because the memory says so. Then type one line — *"physio says the knee is
+fully cleared now"* — and let the room watch three things happen at once: the
+coach reads the training file, closes the knee entry while leaving the wrist
+alone, and the sleeves come off the athlete. The wraps stay on, because the wrist
+clearance was only partial. That is the whole pitch in fifteen seconds.
+
+**In the terminal (the mechanism), if you want to show the plumbing.**
+Side-by-side windows:
 - Left: session 1 answer
 - Right: session 2 answer (same question, after memory + new context)
 
@@ -96,7 +129,15 @@ institutional-memory/
 ├── inspect_memory.py              (demo helper — prints what's in the memory store)
 ├── stretch_memory_curator.py      (stretch: curator sub-agent)
 ├── memory_backend.py              (deprecated — the old client-side backend; safe to delete)
+├── api/                           (FastAPI: the coaching API, plus the interface it serves)
+│   ├── coach.py                   (Managed Agents — sessions, memory stores, streaming)
+│   ├── registry.py                (one client, one memory store)
+│   ├── ui.py                      (the endpoints the interface calls)
+│   ├── ui_state.py                (memory → athlete; the only place that decides this)
+│   ├── ui_demo.py                 (scripted coach — same interface, no API key)
+│   └── conversations.py           (chat scrollback)
+├── ui/                            (the Tirma interface — see ui/README.md)
 └── synthetic-data/
-    ├── round1/                    (initial context — onboarding handbook, policies, customer cases)
+    ├── round1/                    (initial context — intake, injuries, preferences)
     └── round2/                    (updates and contradictions)
 ```

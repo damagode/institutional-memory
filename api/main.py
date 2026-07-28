@@ -5,6 +5,7 @@ Run from the repository root:
     uvicorn api.main:app --reload
 
 Interactive docs at http://127.0.0.1:8000/docs
+The Tirma interface at http://127.0.0.1:8000/
 """
 
 from __future__ import annotations
@@ -13,8 +14,10 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Path as PathParam
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
+from . import ui
 from .coach import Coach
 from .models import (
     Client,
@@ -23,15 +26,24 @@ from .models import (
     MessageRequest,
 )
 from .registry import ClientRegistry
+from .ui_demo import DemoCoach
 
-coach = Coach()
+# TIRMA_DEMO=1 swaps in a scripted coach that needs no API key. Same
+# interface, same events, real memory writes — it exists so the interface
+# can be worked on without burning tokens, and so a live demo has
+# something to fall back on.
+coach = DemoCoach() if ui.demo_mode() else Coach()
 registry = ClientRegistry()
+ui.install(coach, registry)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise RuntimeError("Set ANTHROPIC_API_KEY before starting the API.")
+    if not ui.demo_mode() and not os.environ.get("ANTHROPIC_API_KEY"):
+        raise RuntimeError(
+            "Set ANTHROPIC_API_KEY before starting the API, "
+            "or run with TIRMA_DEMO=1 for the scripted coach."
+        )
     await coach.ensure_infrastructure()
     yield
 
@@ -63,9 +75,30 @@ async def get_client(
 async def health() -> dict:
     return {
         "status": "ok",
+        "demo": ui.demo_mode(),
         "agent_id": coach.agent_id,
         "environment_id": coach.environment_id,
     }
+
+
+# ── The Tirma interface ─────────────────────────────────────────────
+# The router adds the two things a browser needs and the agent does not:
+# conversation scrollback, and the athlete derived from memory. The REST
+# API below is untouched and still usable on its own.
+
+app.include_router(ui.router)
+app.mount("/static", StaticFiles(directory=ui.UI_DIR / "static"), name="static")
+
+
+@app.get("/", include_in_schema=False)
+async def interface() -> FileResponse:
+    return ui.index()
+
+
+@app.get("/sprite-lab.html", include_in_schema=False)
+async def sprite_lab() -> FileResponse:
+    """A bench for inspecting the pixel athlete. Not part of the product."""
+    return FileResponse(ui.UI_DIR / "sprite-lab.html")
 
 
 @app.post("/clients", response_model=Client, status_code=201, tags=["clients"])

@@ -17,3 +17,8 @@ venv/
 
 # Local env
 .env
+
+# Conversation scrollback for the Tirma interface (human-facing only —
+# the coaching memory lives in the memory store, not here)
+.conversations.json
+.conversations.json.tmp
