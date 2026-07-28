@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach — memory console</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b22;
+    --panel-2: #1c2430;
+    --line: #2a323d;
+    --text: #e6edf3;
+    --dim: #8b949e;
+    --accent: #4a9eff;
+    --mem: #f0a848;
+    --ok: #3fb950;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    display: grid; grid-template-rows: auto 1fr; overflow: hidden;
+  }
+
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  header .sub { color: var(--dim); font-size: 13px; }
+  header .spacer { flex: 1; }
+  .badge {
+    font: 11px/1 var(--mono); color: var(--dim);
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px;
+  }
+
+  main { display: grid; grid-template-columns: 240px 1fr 380px; min-height: 0; }
+  .pane { min-height: 0; display: flex; flex-direction: column; }
+  .pane + .pane { border-left: 1px solid var(--line); }
+  .pane > h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .09em;
+    color: var(--dim); margin: 0; padding: 14px 16px 10px; font-weight: 600;
+  }
+  .scroll { overflow-y: auto; padding: 0 16px 16px; flex: 1; }
+
+  /* clients */
+  .client {
+    width: 100%; text-align: left; cursor: pointer; color: var(--text);
+    background: transparent; border: 1px solid transparent; border-radius: 8px;
+    padding: 9px 11px; margin-bottom: 3px; font-size: 14px; font-family: inherit;
+  }
+  .client:hover { background: var(--panel-2); }
+  .client[aria-current="true"] { background: var(--panel-2); border-color: var(--accent); }
+  .client small { display: block; color: var(--dim); font: 11px var(--mono); margin-top: 2px; }
+  .newclient { display: flex; gap: 6px; padding: 0 16px 14px; }
+
+  input, textarea, button, select { font-family: inherit; font-size: 14px; }
+  input, textarea {
+    background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 9px 11px; width: 100%; resize: none;
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 13px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #04121f; font-weight: 600; }
+
+  /* conversation */
+  .turn { margin-bottom: 20px; }
+  .who {
+    font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em;
+    color: var(--dim); margin-bottom: 7px;
+  }
+  .bubble {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 13px 15px; white-space: pre-wrap; word-wrap: break-word;
+  }
+  .bubble.user { background: var(--panel-2); }
+  .attached { font: 11px var(--mono); color: var(--mem); margin-top: 8px; }
+
+  /* live activity */
+  .activity { margin: 9px 0 0; display: flex; flex-direction: column; gap: 3px; }
+  .act {
+    font: 11.5px/1.5 var(--mono); color: var(--dim);
+    display: flex; gap: 7px; align-items: baseline;
+  }
+  .act .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--line); flex: none; }
+  .act.mem { color: var(--mem); }
+  .act.mem .dot { background: var(--mem); }
+  .act .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thinking::after {
+    content: ""; animation: dots 1.4s steps(4, end) infinite;
+  }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+  /* composer */
+  .composer { border-top: 1px solid var(--line); padding: 12px 16px; background: var(--panel); }
+  .rounds { display: flex; gap: 6px; margin-bottom: 9px; flex-wrap: wrap; align-items: center; }
+  .rounds .lbl { font: 11px var(--mono); color: var(--dim); margin-right: 2px; }
+  .chip {
+    font: 11.5px var(--mono); padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: transparent; color: var(--dim); cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { border-color: var(--mem); color: var(--mem); }
+  .send-row { display: flex; gap: 8px; align-items: flex-end; }
+
+  /* memory */
+  .mem-head { display: flex; align-items: center; gap: 8px; padding: 0 16px 10px; }
+  .mem-head button { padding: 5px 10px; font-size: 12px; }
+  .memfile { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 9px; overflow: hidden; }
+  .memfile summary {
+    cursor: pointer; padding: 9px 11px; background: var(--panel);
+    font: 12px var(--mono); color: var(--mem); list-style: none;
+  }
+  .memfile summary::-webkit-details-marker { display: none; }
+  .memfile summary .sz { color: var(--dim); float: right; }
+  .memfile pre {
+    margin: 0; padding: 11px; background: var(--bg); border-top: 1px solid var(--line);
+    font: 11.5px/1.6 var(--mono); white-space: pre-wrap; word-wrap: break-word;
+    max-height: 420px; overflow-y: auto; color: #c9d1d9;
+  }
+  .empty { color: var(--dim); font-size: 13px; padding: 6px 0; }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: rgba(240,168,72,.22); } to { background: transparent; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Coach</h1>
+  <span class="sub">memory console</span>
+  <span class="spacer"></span>
+  <span class="badge" id="agentBadge">connecting…</span>
+</header>
+
+<main>
+  <!-- clients -->
+  <section class="pane">
+    <h2>Clients</h2>
+    <div class="newclient">
+      <input id="newName" placeholder="New client name" aria-label="New client name">
+      <button id="addBtn">+</button>
+    </div>
+    <div class="scroll" id="clientList"></div>
+  </section>
+
+  <!-- conversation -->
+  <section class="pane">
+    <h2 id="convTitle">Conversation</h2>
+    <div class="scroll" id="conv">
+      <p class="empty">Select or create a client to begin.</p>
+    </div>
+    <div class="composer">
+      <div class="rounds" id="rounds"><span class="lbl">attach:</span></div>
+      <div class="send-row">
+        <textarea id="msg" rows="2" placeholder="Give me my workout for tomorrow morning. 30 minutes, at home."></textarea>
+        <button class="primary" id="sendBtn" disabled>Send</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- memory -->
+  <section class="pane">
+    <h2>Memory store</h2>
+    <div class="mem-head">
+      <span class="badge" id="storeBadge">—</span>
+      <span class="spacer" style="flex:1"></span>
+      <button id="refreshBtn" disabled>Refresh</button>
+    </div>
+    <div class="scroll" id="memory">
+      <p class="empty">No client selected.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { clients: [], current: null, rounds: [], attached: new Set(), busy: false };
+
+const esc = (s) => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.status === 204 ? null : r.json();
+}
+
+// --- boot -------------------------------------------------------------------
+async function boot() {
+  try {
+    const h = await api('/health');
+    $('agentBadge').textContent = h.agent_id ?? 'no agent';
+  } catch { $('agentBadge').textContent = 'api unreachable'; }
+
+  state.rounds = await api('/scenario/rounds').catch(() => []);
+  const box = $('rounds');
+  for (const r of state.rounds) {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = `${r.round} (${r.documents.length})`;
+    b.title = r.documents.join('\n');
+    b.onclick = () => {
+      const on = b.getAttribute('aria-pressed') === 'true';
+      b.setAttribute('aria-pressed', String(!on));
+      on ? state.attached.delete(r.round) : state.attached.add(r.round);
+    };
+    box.appendChild(b);
+  }
+  await loadClients();
+}
+
+// --- clients ----------------------------------------------------------------
+async function loadClients() {
+  state.clients = await api('/clients');
+  const list = $('clientList');
+  list.innerHTML = state.clients.length ? '' : '<p class="empty">No clients yet.</p>';
+  for (const c of state.clients) {
+    const b = document.createElement('button');
+    b.className = 'client';
+    b.setAttribute('aria-current', String(state.current?.client_id === c.client_id));
+    b.innerHTML = `${esc(c.name)}<small>${esc(c.client_id)}</small>`;
+    b.onclick = () => selectClient(c);
+    list.appendChild(b);
+  }
+}
+
+$('addBtn').onclick = async () => {
+  const name = $('newName').value.trim();
+  if (!name) return;
+  $('addBtn').disabled = true;
+  try {
+    const c = await api('/clients', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    $('newName').value = '';
+    await loadClients();
+    selectClient(c);
+  } catch (e) { alert(e.message); }
+  $('addBtn').disabled = false;
+};
+$('newName').addEventListener('keydown', e => { if (e.key === 'Enter') $('addBtn').click(); });
+
+function selectClient(c) {
+  state.current = c;
+  $('convTitle').textContent = c.name;
+  $('storeBadge').textContent = c.memory_store_id;
+  $('conv').innerHTML = '<p class="empty">Each message runs in a fresh session. Continuity comes from the memory store.</p>';
+  $('sendBtn').disabled = state.busy;
+  $('refreshBtn').disabled = false;
+  loadClients();
+  loadMemory();
+}
+
+// --- memory -----------------------------------------------------------------
+async function loadMemory(flash = false) {
+  if (!state.current) return;
+  const el = $('memory');
+  try {
+    const data = await api(`/clients/${state.current.client_id}/memory`);
+    if (!data.memories.length) {
+      el.innerHTML = '<p class="empty">Store is empty — the coach has learned nothing yet.</p>';
+      return;
+    }
+    el.innerHTML = '';
+    for (const m of data.memories) {
+      const d = document.createElement('details');
+      d.className = 'memfile' + (flash ? ' flash' : '');
+      d.open = true;
+      d.innerHTML =
+        `<summary>${esc(m.path)}<span class="sz">${m.size_bytes} B</span></summary>` +
+        `<pre>${esc(m.content ?? '')}</pre>`;
+      el.appendChild(d);
+    }
+  } catch (e) {
+    el.innerHTML = `<p class="empty">Could not load memory: ${esc(e.message)}</p>`;
+  }
+}
+$('refreshBtn').onclick = () => loadMemory();
+
+// --- sending ----------------------------------------------------------------
+function addTurn(who, cls) {
+  const wrap = document.createElement('div');
+  wrap.className = 'turn';
+  wrap.innerHTML = `<div class="who">${who}</div><div class="bubble ${cls || ''}"></div>`;
+  const conv = $('conv');
+  if (conv.querySelector('.empty')) conv.innerHTML = '';
+  conv.appendChild(wrap);
+  conv.scrollTop = conv.scrollHeight;
+  return wrap.querySelector('.bubble');
+}
+
+$('sendBtn').onclick = async () => {
+  const text = $('msg').value.trim();
+  if (!text || !state.current || state.busy) return;
+
+  // Gather any attached scenario rounds.
+  let documents = [];
+  for (const round of state.attached) {
+    documents = documents.concat(await api(`/scenario/${round}`));
+  }
+
+  const userBubble = addTurn('you', 'user');
+  userBubble.textContent = text;
+  if (documents.length) {
+    const tag = document.createElement('div');
+    tag.className = 'attached';
+    tag.textContent = `+ ${documents.map(d => d.name).join(', ')}`;
+    userBubble.appendChild(tag);
+  }
+  $('msg').value = '';
+
+  state.busy = true;
+  $('sendBtn').disabled = true;
+
+  const coachBubble = addTurn('coach', '');
+  const activity = document.createElement('div');
+  activity.className = 'activity';
+  coachBubble.appendChild(activity);
+  const status = document.createElement('div');
+  status.className = 'act thinking';
+  status.innerHTML = '<span class="dot"></span><span>reading memory</span>';
+  activity.appendChild(status);
+
+  const answer = document.createElement('div');
+  coachBubble.appendChild(answer);
+  let wroteMemory = false;
+
+  try {
+    const res = await fetch(`/clients/${state.current.client_id}/messages`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text, documents }),
+    });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+
+    // Parse the SSE stream by hand — EventSource is GET-only, and we need a body.
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const frames = buf.split('\n\n');
+      buf = frames.pop();
+      for (const frame of frames) {
+        const ev = /^event: (.+)$/m.exec(frame)?.[1];
+        const raw = /^data: (.+)$/m.exec(frame)?.[1];
+        if (!ev || !raw) continue;
+        const d = JSON.parse(raw);
+
+        if (ev === 'tool_use') {
+          status.classList.remove('thinking');
+          const row = document.createElement('div');
+          row.className = 'act' + (d.is_memory ? ' mem' : '');
+          row.innerHTML = `<span class="dot"></span><span>${esc(d.tool)}</span>` +
+            (d.target ? `<span class="path">${esc(d.target)}</span>` : '');
+          activity.insertBefore(row, status);
+          // Only a write inside a store subdirectory actually persists.
+          if (d.persists && ['write', 'edit', 'create'].includes(d.tool)) wroteMemory = true;
+        } else if (ev === 'message') {
+          status.remove();
+          answer.textContent += d.text;
+        } else if (ev === 'error') {
+          status.remove();
+          answer.textContent += `\n[error] ${d.detail}\n`;
+        } else if (ev === 'done') {
+          status.remove();
+          if (d.answer) answer.textContent = d.answer;
+        }
+        $('conv').scrollTop = $('conv').scrollHeight;
+      }
+    }
+  } catch (e) {
+    status.remove();
+    answer.textContent += `\n[failed] ${e.message}`;
+  }
+
+  state.busy = false;
+  $('sendBtn').disabled = false;
+  loadMemory(wroteMemory);
+};
+
+$('msg').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('sendBtn').click();
+});
+
+boot();
+</script>
+</body>
+</html>

@@ -62,6 +62,9 @@ class ToolUseEvent(BaseModel):
     tool: str
     target: str | None = None
     is_memory: bool = False
+    # A write to the mount root (/mnt/memory/x.md) touches memory-looking paths
+    # but does not survive the session; only /mnt/memory/<store>/... persists.
+    persists: bool = False
 
 
 class MessageEvent(BaseModel):

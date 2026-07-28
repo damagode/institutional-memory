@@ -31,9 +31,27 @@ STORE_INSTRUCTIONS = (
 )
 
 
+MEMORY_MOUNT = "/mnt/memory"
+WRITE_TOOLS = ("write", "edit", "create")
+
+
 def _sse(event: str, payload: dict) -> str:
     """Format a Server-Sent Event frame."""
     return f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+
+
+def _persists_to_store(target: str) -> bool:
+    """True only if a path under the mount actually lands in a memory store.
+
+    Each attached store mounts at `/mnt/memory/<store-name>/`, so a write to
+    `/mnt/memory/notes.md` — the mount root itself — goes to the container's
+    ephemeral filesystem and is gone when the session ends. Reporting that as a
+    memory write would tell the caller something was remembered when it wasn't.
+    """
+    if not target.startswith(MEMORY_MOUNT + "/"):
+        return False
+    remainder = target[len(MEMORY_MOUNT) + 1 :]
+    return "/" in remainder.strip("/")
 
 
 class Coach:
@@ -192,15 +210,20 @@ class Coach:
                             or inp.get("command")
                             or ""
                         )
-                        is_memory = "/mnt/memory" in str(target)
-                        if is_memory and name in ("write", "edit", "create"):
-                            memory_writes.append(str(target))
+                        target = str(target)
+                        is_memory = MEMORY_MOUNT in target
+                        persists = _persists_to_store(target)
+                        if persists and name in WRITE_TOOLS:
+                            memory_writes.append(target)
                         yield _sse(
                             "tool_use",
                             {
                                 "tool": name,
-                                "target": str(target) or None,
+                                "target": target or None,
                                 "is_memory": is_memory,
+                                # False for a write to the mount root, which
+                                # looks like memory but does not survive.
+                                "persists": persists,
                             },
                         )
 

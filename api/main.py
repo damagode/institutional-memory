@@ -11,14 +11,16 @@ from __future__ import annotations
 
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Path as PathParam
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 
 from .coach import Coach
 from .models import (
     Client,
     CreateClientRequest,
+    Document,
     MemoryList,
     MessageRequest,
 )
@@ -26,6 +28,9 @@ from .registry import ClientRegistry
 
 coach = Coach()
 registry = ClientRegistry()
+
+WEB_DIR = Path("web")
+SCENARIO_DIR = Path("synthetic-data")
 
 
 @asynccontextmanager
@@ -57,6 +62,35 @@ async def get_client(
     if client is None:
         raise HTTPException(404, f"No client with id {client_id!r}")
     return client
+
+
+@app.get("/", include_in_schema=False)
+async def ui() -> FileResponse:
+    return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/scenario/rounds", tags=["scenario"])
+async def list_rounds() -> list[dict]:
+    """The bundled synthetic document sets, so the UI can attach them in one click."""
+    rounds = []
+    for d in sorted(SCENARIO_DIR.glob("round*")):
+        if d.is_dir():
+            rounds.append(
+                {"round": d.name, "documents": sorted(p.name for p in d.glob("*.md"))}
+            )
+    return rounds
+
+
+@app.get("/scenario/{round_name}", response_model=list[Document], tags=["scenario"])
+async def read_round(round_name: str) -> list[Document]:
+    d = SCENARIO_DIR / round_name
+    # Reject anything that escapes the scenario directory.
+    if not d.resolve().is_relative_to(SCENARIO_DIR.resolve()) or not d.is_dir():
+        raise HTTPException(404, f"No scenario round named {round_name!r}")
+    return [
+        Document(name=p.name, content=p.read_text())
+        for p in sorted(d.glob("*.md"))
+    ]
 
 
 @app.get("/health", tags=["meta"])
